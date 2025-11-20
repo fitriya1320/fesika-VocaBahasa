@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Game Belajar Bahasa Inggris</title>
+  <style>
+    :root{
+      --bg:#f3f6fb; --card:#ffffff; --accent:#2563eb; --muted:#6b7280; --good:#16a34a; --bad:#dc2626;
+    }
+    *{box-sizing:border-box}
+    body{font-family:Inter, system-ui, Arial, sans-serif; background:var(--bg); margin:0; padding:28px; color:#0f172a}
+    .wrap{max-width:980px;margin:0 auto}
+    header{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+    h1{font-size:20px;margin:0}
+    .card{background:var(--card);padding:18px;border-radius:12px;box-shadow:0 6px 20px rgba(16,24,40,.06)}
+
+    .top-controls{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+    button{background:var(--accent);color:white;border:none;padding:8px 12px;border-radius:8px;cursor:pointer}
+    button.ghost{background:transparent;color:var(--accent);border:1px solid rgba(37,99,235,.12)}
+    button.small{padding:6px 10px;font-size:14px}
+
+    .game-area{display:grid;grid-template-columns:1fr 320px;gap:16px;margin-top:12px}
+    .panel{padding:14px;border-radius:10px}
+    .panel.left{background:linear-gradient(180deg, rgba(99,102,241,.04), transparent);}
+    .question{font-size:18px;margin-bottom:10px}
+    .choices{display:grid;gap:10px}
+    .choice{background:white;padding:10px;border-radius:8px;border:1px solid #e6e9ef;cursor:pointer}
+    .choice.correct{border-color:var(--good);background:rgba(16,185,129,.06)}
+    .choice.wrong{border-color:var(--bad);background:rgba(239,68,68,.06)}
+
+    .stats{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
+    .stat{background:white;padding:10px;border-radius:8px;min-width:110px;text-align:center;border:1px solid #eef2ff}
+    .muted{color:var(--muted);font-size:13px}
+
+    .history{margin-top:12px}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:8px;border-bottom:1px solid #f1f5f9;text-align:left;font-size:14px}
+    th{background:transparent;color:var(--muted);font-weight:600}
+
+    footer{margin-top:14px;text-align:right}
+
+    @media (max-width:900px){
+      .game-area{grid-template-columns:1fr}
+      .panel.right{order:-1}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="card" style="display:flex;align-items:center;padding:10px 14px;border-radius:8px;gap:12px">
+        <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 24 24' fill='none' stroke='%232563eb' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 21v-2a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v2'/><circle cx='12' cy='7' r='4'/></svg>" alt="icon">
+        <div>
+          <h1>Game Belajar Bahasa Inggris</h1>
+          <div class="muted">Latihan kosakata, pilihan ganda, skor & riwayat</div>
+        </div>
+      </div>
+    </header>
+
+    <div class="top-controls">
+      <button id="startBtn">Mulai Permainan</button>
+      <button class="ghost small" id="newSetBtn">Acak Soal Baru</button>
+      <select id="difficulty" class="small" aria-label="Pilih level">
+        <option value="easy">Mudah</option>
+        <option value="medium">Sedang</option>
+        <option value="hard">Sulit</option>
+      </select>
+      <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+        <div class="muted">Mode: </div>
+        <button id="modeToggle" class="small ghost">English → Indonesia</button>
+      </div>
+    </div>
+
+    <div class="game-area">
+      <div class="panel left card">
+        <div class="question" id="question">Tekan "Mulai Permainan" untuk memulai.</div>
+        <div class="choices" id="choices"></div>
+
+        <div class="stats">
+          <div class="stat">
+            <div class="muted">Skor</div>
+            <div id="score">0</div>
+          </div>
+          <div class="stat">
+            <div class="muted">Benar</div>
+            <div id="correct">0</div>
+          </div>
+          <div class="stat">
+            <div class="muted">Salah</div>
+            <div id="wrong">0</div>
+          </div>
+          <div class="stat">
+            <div class="muted">Soal ke-</div>
+            <div id="qidx">0 / 10</div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button id="nextBtn" class="ghost">Lewati</button>
+          <button id="showAnsBtn" class="ghost">Tampilkan Jawaban</button>
+        </div>
+
+        <div class="history">
+          <h3 style="margin:10px 0 8px 0;">Riwayat Jawaban</h3>
+          <div class="card" style="padding:8px;">
+            <table id="historyTable">
+              <thead><tr><th>Soal</th><th>Pilihan</th><th>Hasil</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <aside class="panel right card">
+        <h3 style="margin-top:0">Pengaturan & Statistik</h3>
+        <div class="muted">Atur jumlah soal per permainan dan lihat ringkasan.</div>
+        <div style="margin-top:12px;display:flex;gap:8px;align-items:center">
+          <label class="muted">Jumlah Soal:</label>
+          <input id="totalQ" type="number" value="10" min="3" max="50" style="width:80px;padding:6px;border-radius:6px;border:1px solid #e6eefc">
+        </div>
+
+        <div style="margin-top:12px">
+          <h4 style="margin-bottom:6px">Ringkasan Permainan</h4>
+          <div class="muted">Akurasi: <span id="accuracy">0%</span></div>
+          <div class="muted">Level sekarang: <span id="levelText">Mudah</span></div>
+        </div>
+
+        <div style="margin-top:18px">
+          <h4>Kumpulan Kosakata</h4>
+          <div class="muted" style="font-size:13px">(Contoh — Anda bisa menambah / edit di berkas kode)</div>
+          <div id="wordCount" style="margin-top:8px">0 kata</div>
+          <button id="exportBtn" class="small">Ekspor Riwayat (CSV)</button>
+        </div>
+
+        <footer>
+          <div class="muted">Versi 1.0 — dibuat untuk belajar cepat</div>
+        </footer>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    // Data soal: masukkan lebih banyak kata/kalimat sesuai kebutuhan
+    const bank = [
+      {en: 'apple', id: 'apel'},
+      {en: 'banana', id: 'pisang'},
+      {en: 'cat', id: 'kucing'},
+      {en: 'dog', id: 'anjing'},
+      {en: 'house', id: 'rumah'},
+      {en: 'car', id: 'mobil'},
+      {en: 'book', id: 'buku'},
+      {en: 'table', id: 'meja'},
+      {en: 'chair', id: 'kursi'},
+      {en: 'sun', id: 'matahari'},
+      {en: 'moon', id: 'bulan'},
+      {en: 'water', id: 'air'},
+      {en: 'fire', id: 'api'},
+      {en: 'earth', id: 'bumi'},
+      {en: 'school', id: 'sekolah'},
+      {en: 'teacher', id: 'guru'},
+      {en: 'student', id: 'siswa'},
+      {en: 'window', id: 'jendela'},
+      {en: 'door', id: 'pintu'},
+      {en: 'garden', id: 'taman'},
+      // tambahkan sebanyak yang Anda mau
+    ];
+
+    // --- STATE ---
+    let settings = {mode: 'en-id', difficulty: 'easy', totalQ: 10};
+    let play = {qPool: [],curQ:null,score:0,correct:0,wrong:0,qIndex:0,history:[]};
+
+    // --- HELPERS ---
+    function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+    function pickChoices(correctObj, n=4){
+      const copy = bank.filter(b=>b.en !== correctObj.en);
+      shuffle(copy);
+      const choices = [correctObj, ...copy.slice(0,n-1)];
+      return shuffle(choices);
+    }
+
+    function renderWordCount(){document.getElementById('wordCount').textContent = bank.length + ' kata'}
+
+    // --- UI refs ---
+    const qEl = document.getElementById('question');
+    const choicesEl = document.getElementById('choices');
+    const scoreEl = document.getElementById('score');
+    const correctEl = document.getElementById('correct');
+    const wrongEl = document.getElementById('wrong');
+    const qidxEl = document.getElementById('qidx');
+    const historyTbody = document.querySelector('#historyTable tbody');
+    const accuracyEl = document.getElementById('accuracy');
+    const levelText = document.getElementById('levelText');
+
+    // --- Events ---
+    document.getElementById('startBtn').addEventListener('click', startGame);
+    document.getElementById('newSetBtn').addEventListener('click', preparePool);
+    document.getElementById('modeToggle').addEventListener('click', ()=>{
+      settings.mode = settings.mode === 'en-id' ? 'id-en' : 'en-id';
+      document.getElementById('modeToggle').textContent = settings.mode === 'en-id' ? 'English → Indonesia' : 'Indonesia → English';
+      preparePool();
+    });
+    document.getElementById('difficulty').addEventListener('change', (e)=>{settings.difficulty=e.target.value; levelText.textContent = e.target.value==='easy'?'Mudah': e.target.value==='medium'?'Sedang':'Sulit'; preparePool();});
+    document.getElementById('nextBtn').addEventListener('click', ()=>{nextQuestion(true)});
+    document.getElementById('showAnsBtn').addEventListener('click', showAnswer);
+    document.getElementById('exportBtn').addEventListener('click', exportCSV);
+
+    document.getElementById('totalQ').addEventListener('change',(e)=>{const v=parseInt(e.target.value)||10; settings.totalQ=Math.min(Math.max(v,3),50)});
+
+    // --- GAME FLOW ---
+    function preparePool(){
+      // Buat pool sesuai difficulty (semakin susah berarti gunakan kata lebih panjang / jarang) — sederhana untuk contoh
+      let pool = [...bank];
+      if(settings.difficulty === 'easy') pool = pool.filter(w => w.en.length <= 6);
+      if(settings.difficulty === 'medium') pool = pool.filter(w => w.en.length <= 8);
+      if(settings.difficulty === 'hard') pool = pool; // semua
+      shuffle(pool);
+      play.qPool = pool.slice(0, Math.min(settings.totalQ, pool.length));
+      play.qIndex = 0;
+      updateQIdx();
+      renderWordCount();
+      resetStats();
+      clearHistory();
+      qEl.textContent = 'Pool soal telah diacak. Tekan Mulai Permainan.';
+    }
+
+    function startGame(){
+      if(play.qPool.length === 0) preparePool();
+      play.score = 0; play.correct = 0; play.wrong = 0; play.history = []; play.qIndex = 0;
+      nextQuestion(false);
+    }
+
+    function getCurrentQuestion(){
+      if(play.qIndex >= play.qPool.length) return null;
+      return play.qPool[play.qIndex];
+    }
+
+    function nextQuestion(skip=false){
+      // jika sudah habis
+      if(play.qIndex >= play.qPool.length){
+        finishGame(); return;
+      }
+      if(skip){
+        // catat sebagai salah jika melewatkan
+        play.history.push({q: getCurrentPrompt(getCurrentQuestion()), chosen: '-', result: 'Lewat'});
+        play.qIndex++;
+      }
+      const q = getCurrentQuestion();
+      if(!q){ finishGame(); return; }
+      play.curQ = q;
+      renderQuestion(q);
+      updateQIdx();
+    }
+
+    function renderQuestion(q){
+      // tampilkan sesuai mode
+      if(settings.mode === 'en-id'){
+        qEl.textContent = `Terjemahkan ke Bahasa Indonesia: "${q.en}"`;
+        const choices = pickChoices(q,4).map(c => c.id);
+        renderChoices(choices, c => c);
+      } else {
+        qEl.textContent = `Terjemahkan ke Bahasa Inggris: "${q.id}"`;
+        const choices = pickChoices(q,4).map(c => c.en);
+        renderChoices(choices, c => c);
+      }
+    }
+
+    function renderChoices(choicesArr, displayFn){
+      choicesEl.innerHTML = '';
+      choicesArr.forEach(ch => {
+        const btn = document.createElement('div');
+        btn.className = 'choice';
+        btn.tabIndex = 0;
+        btn.textContent = displayFn(ch);
+        btn.addEventListener('click', ()=>handleChoice(btn, ch));
+        choicesEl.appendChild(btn);
+      });
+    }
+
+    function handleChoice(btn, chosen){
+      // lock choices
+      const all = [...choicesEl.children];
+      all.forEach(c=>c.style.pointerEvents='none');
+      const correct = settings.mode === 'en-id' ? play.curQ.id : play.curQ.en;
+      if(chosen === correct){
+        btn.classList.add('correct');
+        play.score += 10; play.correct += 1;
+        play.history.push({q: getCurrentPrompt(play.curQ), chosen, result: 'Benar'});
+      } else {
+        btn.classList.add('wrong');
+        // tunjukkan jawaban benar
+        const right = all.find(el => el.textContent === correct);
+        if(right) right.classList.add('correct');
+        play.score -= 2; play.wrong += 1;
+        play.history.push({q: getCurrentPrompt(play.curQ), chosen, result: 'Salah (jawaban: ' + correct + ')'});
+      }
+      updateStats();
+      // delay lalu ke soal berikutnya
+      setTimeout(()=>{
+        play.qIndex++;
+        if(play.qIndex >= play.qPool.length) finishGame(); else nextQuestion(false);
+      }, 900);
+    }
+
+    function getCurrentPrompt(q){ return settings.mode === 'en-id' ? q.en : q.id }
+
+    function showAnswer(){
+      const correct = settings.mode === 'en-id' ? play.curQ.id : play.curQ.en;
+      const all = [...choicesEl.children];
+      all.forEach(el=>{
+        el.style.pointerEvents='none';
+        if(el.textContent === correct) el.classList.add('correct');
+      });
+      play.history.push({q: getCurrentPrompt(play.curQ), chosen: '—', result: 'Ditunjukkan: '+correct});
+      play.qIndex++;
+      updateStats();
+      setTimeout(()=>{ if(play.qIndex >= play.qPool.length) finishGame(); else nextQuestion(false); }, 900);
+    }
+
+    function updateQIdx(){ qidxEl.textContent = (Math.min(play.qIndex+1, play.qPool.length)) + ' / ' + play.qPool.length }
+
+    function updateStats(){ scoreEl.textContent = play.score; correctEl.textContent = play.correct; wrongEl.textContent = play.wrong; const total = play.correct + play.wrong; accuracyEl.textContent = total === 0 ? '0%' : Math.round((play.correct/total)*100) + '%'; renderHistory(); }
+
+    function resetStats(){ scoreEl.textContent = '0'; correctEl.textContent='0'; wrongEl.textContent='0'; accuracyEl.textContent='0%'; }
+
+    function renderHistory(){ historyTbody.innerHTML = ''; play.history.slice().reverse().forEach(h=>{
+      const tr = document.createElement('tr');
+      const tdQ = document.createElement('td'); tdQ.textContent = h.q;
+      const tdC = document.createElement('td'); tdC.textContent = h.chosen;
+      const tdR = document.createElement('td'); tdR.textContent = h.result;
+      tr.appendChild(tdQ); tr.appendChild(tdC); tr.appendChild(tdR);
+      historyTbody.appendChild(tr);
+    });
+    }
+
+    function finishGame(){
+      qEl.textContent = 'Permainan selesai! Skor akhir: ' + play.score + '. Benar: ' + play.correct + ', Salah: ' + play.wrong;
+      choicesEl.innerHTML = '';
+      updateStats();
+    }
+
+    function clearHistory(){ play.history = []; renderHistory(); }
+
+    function exportCSV(){
+      if(play.history.length === 0){ alert('Belum ada riwayat untuk diekspor. Mainkan beberapa soal dahulu.'); return; }
+      const header = ['Soal','Pilihan','Hasil'];
+      const rows = play.history.map(r=>[`"${r.q.replace(/"/g,'""')}"`, `"${String(r.chosen).replace(/"/g,'""')}"`, `"${r.result.replace(/"/g,'""')}"`]);
+      const csv = [header, ...rows].map(r=>r.join(',')).join('\n');
+      const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'riwayat_jawaban.csv'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    }
+
+    // init
+    renderWordCount();
+    preparePool();
+  </script>
+</body>
+</html>
